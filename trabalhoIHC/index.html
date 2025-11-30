@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protótipo App Lembretes - Web Page</title>
+    <!-- Fonte Inter para manter o visual moderno -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           1. ESTILOS GERAIS E LAYOUT DA PÁGINA WEB
+           ========================================= */
+        :root {
+            --color-blue-header: #1e70e8; /* Azul forte do cabeçalho */
+            --color-blue-reminder: #e0f2ff; /* Azul claro para itens (mais suave em tela grande) */
+            --color-text-dark: #1f2937; /* Cinza escuro para texto principal */
+            --color-green-save: #10b981; /* Verde para salvar/editar */
+            --color-red-remove: #ef4444; /* Vermelho para remover */
+            --font-family: 'Inter', sans-serif;
+            --max-app-width: 600px; /* Largura máxima para o conteúdo da aplicação na web */
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: #f3f4f6;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Alinha o conteúdo no topo */
+            min-height: 100vh;
+        }
+
+        /* Container principal da aplicação (não mais um frame de celular) */
+        .app-container {
+            width: 100%;
+            max-width: var(--max-app-width); /* Centraliza o conteúdo principal */
+            margin: 0;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            background-color: white;
+            position: relative;
+            min-height: 80vh;
+        }
+
+        /* Containers de tela */
+        .screen {
+            width: 100%;
+            min-height: 80vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background-color: white;
+            transition: transform 0.3s ease-in-out;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        .screen.hidden {
+            transform: translateX(100%);
+            display: none;
+        }
+        
+        #screen-home {
+            position: relative; 
+            transform: translateX(0);
+        }
+
+        #screen-new-reminder {
+            transform: translateX(100%);
+        }
+
+        /* =========================================
+           2. ESTILOS DE COMPONENTES (HEADER E ITENS)
+           ========================================= */
+        
+        /* Cabeçalho do Início */
+        .header-bg {
+            background-color: var(--color-blue-header);
+            padding: 2rem; /* Mais padding para desktop */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            /* Remove a altura fixa e os cantos arredondados na parte inferior para um visual web mais limpo */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-bg h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+        }
+
+        /* Item de Lembrete */
+        .reminder-item {
+            background-color: var(--color-blue-reminder);
+            padding: 1.25rem; /* Mais espaçamento */
+            border-radius: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s, box-shadow 0.2s;
+        }
+
+        .reminder-item:hover {
+            background-color: #c9e6ff; /* Um pouco mais escuro no hover */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .reminder-item .title {
+            font-weight: 700;
+            font-size: 1.35rem;
+            color: var(--color-text-dark);
+        }
+
+        .reminder-item .time {
+            font-size: 0.95rem;
+            color: #4b5563;
+        }
+
+        /* Estilo do Botão de Ícone (Lápis / Mais) */
+        .icon-button {
+            border: none;
+            background-color: rgba(255, 255, 255, 0.4); 
+            color: var(--color-text-dark);
+            padding: 0.6rem;
+            border-radius: 9999px;
+            transition: background-color 0.2s;
+            cursor: pointer;
+        }
+        
+        .icon-button:hover {
+            background-color: rgba(255, 255, 255, 0.8);
+        }
+
+        .icon-button svg {
+            width: 1.5rem;
+            height: 1.5rem;
+            stroke-width: 2;
+        }
+
+        /* Estilo do Botão Adicionar */
+        #add-reminder-button {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--color-blue-reminder);
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #add-reminder-button:hover {
+            background-color: #c9e6ff;
+        }
+
+        #add-reminder-button span {
+            font-weight: 700;
+            font-size: 1.35rem;
+            color: var(--color-text-dark);
+        }
+
+        /* =========================================
+           3. ESTILOS DO FORMULÁRIO (Novo Lembrete)
+           ========================================= */
+        
+        .form-header {
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .form-header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--color-text-dark);
+        }
+
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 0.5rem;
+        }
+
+        .input-group {
+            background-color: var(--color-blue-reminder);
+            padding: 1rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group input {
+            background: transparent;
+            border: none;
+            width: 100%;
+            font-size: 1.25rem;
+            color: var(--color-text-dark);
+            padding-right: 1rem;
+        }
+
+        /* Estilos dos Botões de Ação no Formulário */
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 2rem;
+        }
+        
+        .btn {
+            font-weight: 700;
+            padding: 1rem 2rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 1rem;
+        }
+        
+        .btn-cancel {
+            background-color: white;
+            border: 2px solid #9ca3af;
+            color: #374151;
+        }
+
+        .btn-cancel:hover {
+            background-color: #f3f4f6;
+        }
+
+        .btn-save {
+            background-color: var(--color-green-save);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-save:hover {
+            background-color: #059669;
+        }
+
+        /* =========================================
+           4. ESTILOS DO MODAL DE CONFIRMAÇÃO
+           ========================================= */
+        
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none;
+            place-items: center;
+            z-index: 10;
+            padding: 2rem;
+        }
+
+        .modal-content {
+            background-color: var(--color-blue-header);
+            color: white;
+            border-radius: 1rem;
+            padding: 3rem;
+            max-width: 450px; /* Aumenta o tamanho do modal para web */
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .modal-content h2 {
+            font-size: 2.5rem; /* Fonte maior */
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-content p {
+            font-size: 1.25rem;
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+        }
+        
+        .modal-content #reminder-to-delete {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-top: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: space-around;
+            padding-top: 1rem;
+        }
+
+        .modal-btn {
+            font-weight: 700;
+            padding: 1rem 1.25rem; /* Aumenta o padding do botão */
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-transform: uppercase;
+            font-size: 1rem;
+        }
+
+        .modal-btn-edit {
+            background-color: var(--color-green-save);
+            color: white;
+            border: none;
+        }
+
+        .modal-btn-edit:hover {
+            background-color: #059669;
+        }
+
+        .modal-btn-remove {
+            background-color: var(--color-red-remove);
+            color: white;
+            border: none;
+        }
+
+        .modal-btn-remove:hover {
+            background-color: #b91c1c;
+        }
+
+        .modal-btn-cancel {
+            background-color: white;
+            color: var(--color-text-dark);
+            border: 2px solid #d1d5db;
+        }
+
+        .modal-btn-cancel:hover {
+            background-color: #f3f4f6;
+        }
+        /* Fim dos estilos do CSS Puro */
+    </style>
+</head>
+<body>
+
+    <!-- Estrutura Principal: Container para Web -->
+    <div class="app-container">
+        <!-- Conteúdo do Aplicativo (Início) -->
+        <div id="screen-home" class="screen">
+
+            <!-- 1. Cabeçalho (Início) -->
+            <header class="header-bg">
+                <h1>Início</h1>
+                <!-- Ícone de lâmpada -->
+                <span style="font-size: 2.5rem;" role="img" aria-label="Ideia">💡</span>
+            </header>
+
+            <main style="padding: 2rem;">
+                <p style="font-size: 1.25rem; font-weight: 600; color: #374151; margin-bottom: 1.5rem;">Lembretes ativos</p>
+
+                <!-- 2. Lista de Lembretes (Itens) -->
+                
+                <!-- Lembrete 1: Tomar remédio -->
+                <div class="reminder-item" onclick="showModal('Tomar remédio - Hoje, 08:00')">
+                    <div>
+                        <p class="title">Tomar remédio</p>
+                        <p class="time">Hoje, 08:00</p>
+                    </div>
+                    <!-- Ícone de Lápis/Editar (SVG) -->
+                    <button class="icon-button">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Lembrete 2: Consulta -->
+                <div class="reminder-item" onclick="showModal('Consulta - 15/09, 13:00')">
+                    <div>
+                        <p class="title">Consulta</p>
+                        <p class="time">15/09, 13:00</p>
+                    </div>
+                    <!-- Ícone de Lápis/Editar (SVG) -->
+                    <button class="icon-button">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Lembrete 3: Vitamina -->
+                <div class="reminder-item" onclick="showModal('Vitamina - 11/04, 18:30')">
+                    <div>
+                        <p class="title">Vitamina</p>
+                        <p class="time">11/04, 18:30</p>
+                    </div>
+                    <!-- Ícone de Lápis/Editar (SVG) -->
+                    <button class="icon-button">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- 3. Botão Adicionar Novo Lembrete -->
+                <button id="add-reminder-button" onclick="goToNewReminder()">
+                    <span>Adicionar novo lembrete</span>
+                    <!-- Ícone de Mais (+) (SVG) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" style="width: 2.25rem; height: 2.25rem;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </button>
+            </main>
+        </div>
+
+        <!-- Conteúdo do Aplicativo (Novo Lembrete - Inicialmente Oculto) -->
+        <div id="screen-new-reminder" class="screen hidden">
+
+            <!-- 1. Cabeçalho (Novo Lembrete) -->
+            <header class="form-header">
+                <!-- Ícone de Seta para Voltar (SVG) -->
+                <button onclick="goToHome()" style="background: none; border: none; cursor: pointer; color: #4b5563;">
+                    <svg xmlns="http://www.w3.org/2000/svg" style="width: 1.75rem; height: 1.75rem;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                </button>
+                <h1>Novo lembrete</h1>
+                <button onclick="goToHome()" style="background: none; border: none; cursor: pointer; font-size: 1rem; font-weight: 600; color: #4b5563;">Sair</button>
+            </header>
+
+            <main style="padding: 2rem;">
+                
+                <!-- Campos do Formulário -->
+
+                <!-- Título do lembrete -->
+                <div class="form-group">
+                    <label>Título do lembrete</label>
+                    <div class="input-group">
+                        <input type="text" placeholder="Ex.: Tomar remédio">
+                        <span style="font-size: 1.5rem; color: #4b5563;">🎤</span>
+                    </div>
+                </div>
+
+                <!-- Data e hora -->
+                <div class="form-group">
+                    <label>Data e hora</label>
+                    <div class="input-group">
+                        <input type="text" placeholder="Ex.: 13/10 às 08:00">
+                        <span style="font-size: 1.5rem; color: #4b5563;">🎤</span>
+                    </div>
+                </div>
+
+                <!-- Frequência do lembrete -->
+                <div class="form-group">
+                    <label>Frequência do lembrete</label>
+                    <div class="input-group">
+                        <input type="text" placeholder="Ex.: Todos os dias">
+                        <span style="font-size: 1.5rem; color: #4b5563;">🎤</span>
+                    </div>
+                </div>
+
+                <!-- Som do alarme -->
+                <div class="form-group">
+                    <label>Som do alarme</label>
+                    <div class="input-group">
+                        <input type="text" placeholder="Ex.: Música aleatória">
+                        <span style="font-size: 1.5rem; color: #4b5563;">🎤</span>
+                    </div>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="form-actions">
+                    <button class="btn btn-cancel" onclick="goToHome()">
+                        CANCELAR
+                    </button>
+                    <button class="btn btn-save">
+                        SALVAR
+                    </button>
+                </div>
+            </main>
+        </div>
+
+        <!-- 4. Modal de Confirmação (Inicialmente Oculto) -->
+        <div id="confirmation-modal" class="modal-overlay">
+            <div class="modal-content">
+                
+                <h2>Confirmar exclusão?</h2>
+                
+                <p>Você tem certeza que deseja excluir o lembrete:</p>
+                
+                <!-- Placeholder para o nome do lembrete -->
+                <p id="reminder-to-delete"></p>
+
+                <div class="modal-actions">
+                    <!-- Botão Editar (Verde) -->
+                    <button class="modal-btn modal-btn-edit">
+                        EDITAR
+                    </button>
+                    <!-- Botão Remover (Vermelho) -->
+                    <button class="modal-btn modal-btn-remove">
+                        REMOVER
+                    </button>
+                    <!-- Botão Cancelar (Branco/Contorno) -->
+                    <button class="modal-btn modal-btn-cancel" onclick="hideModal()">
+                        CANCELAR
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Mínimo para controle de telas e modal (simulando a interatividade) -->
+    <script>
+        // Funções para alternar entre as telas (Home e Novo Lembrete)
+        function goToNewReminder() {
+            // Oculta Home e Exibe Novo Lembrete
+            document.getElementById('screen-home').classList.add('hidden');
+            document.getElementById('screen-new-reminder').classList.remove('hidden');
+            // Usando setTimeout para simular o slide-in (animação) após remover o 'hidden'
+            setTimeout(() => {
+                 document.getElementById('screen-new-reminder').style.transform = 'translateX(0)';
+            }, 10);
+        }
+
+        function goToHome() {
+            // Move Novo Lembrete para fora e Exibe Home
+            document.getElementById('screen-new-reminder').style.transform = 'translateX(100%)';
+            setTimeout(() => {
+                document.getElementById('screen-new-reminder').classList.add('hidden');
+                document.getElementById('screen-home').classList.remove('hidden');
+            }, 300); // 300ms para corresponder à transição CSS
+        }
+
+        // Funções para o Modal
+        function showModal(reminderName) {
+            document.getElementById('reminder-to-delete').textContent = reminderName;
+            document.getElementById('confirmation-modal').style.display = 'grid';
+        }
+
+        function hideModal() {
+            document.getElementById('confirmation-modal').style.display = 'none';
+        }
+
+        // Garante que a tela principal esteja visível ao carregar
+        window.onload = function() {
+            document.getElementById('screen-home').classList.remove('hidden');
+            document.getElementById('screen-home').style.transform = 'translateX(0)';
+        };
+    </script>
+
+</body>
+</html>
